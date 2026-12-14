@@ -38,4 +38,26 @@ RSpec.describe "Pele diagrams" do
     find("#post_1 .pele-wrapper").hover
     expect(page).to have_no_css("#post_1 .pele-wrapper__fullscreen")
   end
+
+  it "quotes the diagram source, not the rendered diagram" do
+    post = Fabricate(:post, raw: <<~MD)
+      Before
+
+      ```mermaid
+      flowchart LR
+        A --> B
+      ```
+    MD
+
+    sign_in(Fabricate(:user))
+    visit(post.url)
+    expect(page).to have_css("#post_1 .pele-wrapper svg.pele")
+
+    select_all_content("#post_1 .cooked")
+    find(".quote-button .insert-quote").click
+
+    expect(PageObjects::Components::Composer.new).to have_value(
+      %r{^Before\n\n```mermaid\nflowchart LR\n  A --> B\n```\n\[/quote\]},
+    )
+  end
 end
